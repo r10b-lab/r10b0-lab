@@ -1,0 +1,302 @@
+{
+  "version": 1,
+  "nota": "Datos de procedencia transcritos de las páginas públicas de cada repositorio (no calculados por el autor del laboratorio). El laboratorio calcula el SHA-256 real al descargar y lo compara; si no coincide, rechaza el archivo.",
+  "ort": {
+    "porDefecto": "1.22.0",
+    "versiones": [
+      {
+        "v": "1.22.0",
+        "paquete": "onnxruntime-web",
+        "licencia": "MIT",
+        "licenciaFuente": "package.json del paquete: «license»: «MIT»; cabecera de cada archivo: «Licensed under the MIT License». El paquete 1.22.0 NO incluye un archivo LICENSE.",
+        "procedencia": "Paquete npm onnxruntime-web@1.22.0 (Microsoft), carpeta dist/. Se copia al laboratorio; nada se carga de CDN.",
+        "integridadPaquete": {
+          "npm_integrity": "sha512-Ud/+EBo6mhuaQWt/OjaOk0iNWjXqJoeeMFr6xQEERZdIZH2OWpGzuujz7lfuOBjUa6TEE/sc4nb7Da5dNL34fg==",
+          "tgz_sha256": "e293551f9d36d003e293d0f2937fee7b3dfdcef76d71d1449b55e2d4157c7aea",
+          "estado": "El .tgz coincide con la integridad SHA-512 y el SHA-1 publicados en registry.npmjs.org (metadatos de onnxruntime-web/1.22.0). Integridad y tarball provienen del mismo registro: confirma que el archivo es el publicado, no es una fuente independiente.",
+          "npm_shasum_sha1": "ad9b16d535bc4f4a51e325723e0d1a7f422c39be",
+          "firmaNpmKeyId": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U (no verificada por mí)"
+        },
+        "base": "ort/1.22.0/",
+        "archivos": {
+          "wasm": [
+            {
+              "nombre": "ort.wasm.min.js",
+              "rol": "js",
+              "sha256": "65e09376df69107e881b5c34d2d37aed333a366b6d941073ec518168e269b87d",
+              "bytes": 48327
+            },
+            {
+              "nombre": "ort-wasm-simd-threaded.mjs",
+              "rol": "mjs",
+              "sha256": "30dd851d9c00622940500f71ddd2ff8820c5cb65270816080175b958705385a8",
+              "bytes": 20856
+            },
+            {
+              "nombre": "ort-wasm-simd-threaded.wasm",
+              "rol": "wasm",
+              "sha256": "71aef04959c5c1b6de461b6538e2058e306610034a85aad2742d0c7fd4533fe4",
+              "bytes": 11210254
+            }
+          ],
+          "webgpu": [
+            {
+              "nombre": "ort.webgpu.min.js",
+              "rol": "js",
+              "sha256": null,
+              "bytes": null
+            },
+            {
+              "nombre": "ort-wasm-simd-threaded.jsep.mjs",
+              "rol": "mjs",
+              "sha256": null,
+              "bytes": null
+            },
+            {
+              "nombre": "ort-wasm-simd-threaded.jsep.wasm",
+              "rol": "wasm",
+              "sha256": null,
+              "bytes": null
+            }
+          ]
+        },
+        "estado": "Rutas con hashes registrados: wasm. Las demás siguen BLOQUEADAS (sin hash). Registrado por herramientas/preparar_ort.py.",
+        "licenciaArchivo": {},
+        "licenciaPackageJson": "MIT"
+      }
+    ]
+  },
+  "modelos": [
+    {
+      "id": "isnet_q8",
+      "nombre": "IS-Net general-use · q8 (QUInt8)",
+      "rol": "base",
+      "archivo": "isnet-general-use-q8.onnx",
+      "url": "https://huggingface.co/SacredNoir/isnet-general-use-onnx/resolve/main/isnet-general-use-q8.onnx",
+      "revision": null,
+      "revisionNota": "La página no muestra el commit: la revisión NO está fijada. La identidad del archivo la garantiza el SHA-256.",
+      "bytes": 44436071,
+      "sha256": "feed6f32a5e707ca7e939576b2d891b23fb9eb4114749657a5efc64e8651e43a",
+      "licencia": "Apache-2.0",
+      "procedencia": "Pesos de xuebinqin/DIS; export ONNX de x-Liola-x/isnet-general-use-onnx; espejo SacredNoir/isnet-general-use-onnx; cuantización dinámica QUInt8 (onnxruntime.quantization.quantize_dynamic).",
+      "entrada": {
+        "size": 1024,
+        "norm": {
+          "tipo": "sub_div",
+          "sub": 128,
+          "div": 256
+        }
+      },
+      "salida": {
+        "post": "minmax"
+      },
+      "io": "fp32",
+      "habilitado": true,
+      "licenciaDeclarada": "Apache-2.0",
+      "licenciaEstado": "PENDIENTE de verificación independiente",
+      "estadoFuncional": "SIN inferencia real: no se considera funcional hasta ejecutarse en un dispositivo",
+      "integridad": {
+        "sha256Fuente": "página del repositorio",
+        "estado": "SHA-256 transcrito de la página del repositorio (leída por una herramienta que resume texto). NO verificado contra el archivo descargado: el entorno del autor no puede acceder a Hugging Face. El laboratorio lo verifica en el dispositivo."
+      },
+      "licenciaNotas": [
+        "Código de DIS: Apache-2.0 (README de xuebinqin/DIS). Los pesos aparecen como Apache-2.0 sólo en catálogos y espejos de terceros; NO leí un archivo de licencia de los autores que cubra los pesos.",
+        "Datos: el conjunto DIS5K tiene términos de uso propios. Según una copia del README original, no se restringe el uso comercial en la versión actual, 'pero los usuarios comerciales deben firmar otros términos de uso contactando por correo'. Los datos con que se entrenó isnet-general-use NO están documentados en lo que pude leer.",
+        "Por lo tanto NO se afirma que los datos de entrenamiento permitan uso comercial.",
+        "Exportación ONNX: el espejo (SacredNoir) declara Apache-2.0 para el export y el archivo cuantizado, y dice que el export proviene de x-Liola-x/isnet-general-use-onnx. NO pude abrir ese repositorio ni su licencia: sin verificar. Otros export de rembg figuran como MIT en terceros."
+      ],
+      "contrato": {
+        "inputName": "input",
+        "outputName": "output",
+        "inputDims": [
+          1,
+          3,
+          1024,
+          1024
+        ],
+        "fuente": "página del espejo SacredNoir (nombres, forma, normalización (p−128)/256, salida 0..1 fp32)",
+        "estado": "declarado por la página; NO verificado contra el archivo ONNX"
+      },
+      "procedenciaDetalle": {
+        "original": "Pesos isnet-general-use.pth de xuebinqin/DIS (Qin et al., ECCV 2022). Los autores publican .pth, no ONNX.",
+        "exportador": "Export ONNX fp32: x-Liola-x/isnet-general-use-onnx (repositorio NO abierto ni verificado por mí). Espejo que se descarga: SacredNoir/isnet-general-use-onnx.",
+        "cuantizacion": "uint8 dinámica, hecha por el espejo SacredNoir. Herramienta y parámetros: no documentados en lo que leí.",
+        "modificaciones": "Respecto del original: conversión a ONNX (terceros) y cuantización uint8 (espejo). NO es un archivo de los autores. Cambia numéricamente respecto del fp32.",
+        "revisionEstado": "NO fijada: la URL apunta a «main» (mutable). No se pudo obtener el commit. BLOQUEADO hasta fijarlo."
+      },
+      "referenciaHash": "Hash transcrito de una ficha pública: sólo sirve como REFERENCIA. No se considera verificado hasta que el laboratorio lo calcule sobre el archivo descargado y coincida."
+    },
+    {
+      "id": "birefnet_lite_int8_moonbox",
+      "nombre": "BiRefNet-lite · int8 (moonbox-dev)",
+      "rol": "alta calidad",
+      "archivo": "int8/model.onnx",
+      "url": "https://huggingface.co/moonbox-dev/BiRefNet_lite-ONNX/resolve/dc282533bbca4166c09f9195111cc32f782a7108/int8/model.onnx",
+      "revision": "dc282533bbca4166c09f9195111cc32f782a7108",
+      "bytes": null,
+      "mbAprox": 92,
+      "sha256": "97dd832a68fe8e637ce679bf2e66f6e0e04e66338da62b2894659a18c1040d9d",
+      "licencia": "MIT",
+      "procedencia": "ZhengPeng7/BiRefNet_lite (revisión fuente aa62cd87ea) exportado por moonbox-dev; la ficha lista CUDA/DirectML/CPU, no menciona WASM.",
+      "entrada": {
+        "size": 1024,
+        "norm": {
+          "tipo": "imagenet"
+        }
+      },
+      "salida": {
+        "post": "none"
+      },
+      "io": "auto",
+      "habilitado": true,
+      "licenciaDeclarada": "MIT",
+      "licenciaEstado": "PENDIENTE de verificación independiente",
+      "estadoFuncional": "SIN inferencia real: no se considera funcional hasta ejecutarse en un dispositivo",
+      "integridad": {
+        "sha256Fuente": "página del repositorio",
+        "estado": "SHA-256 transcrito de la página del repositorio (leída por una herramienta que resume texto). NO verificado contra el archivo descargado: el entorno del autor no puede acceder a Hugging Face. El laboratorio lo verifica en el dispositivo."
+      },
+      "licenciaNotas": [
+        "Pesos y código de BiRefNet: MIT según la ficha del modelo y el repositorio. La licencia MIT cubre el modelo, no los datos de entrenamiento.",
+        "Datos de entrenamiento declarados: DIS5K, DUTS, HRSOD, UHRSD (y otros para 'general use'). DIS5K requiere términos adicionales para uso comercial (ver IS-Net). No verifiqué los términos de DUTS, HRSOD, UHRSD ni de los demás.",
+        "Por lo tanto NO se afirma que los datos de entrenamiento permitan uso comercial.",
+        "Exportación ONNX: la ficha de moonbox declara MIT y que los archivos derivan del modelo original. No revisé un archivo de licencia del repositorio."
+      ],
+      "contrato": {
+        "inputName": null,
+        "outputName": null,
+        "inputDims": [
+          1,
+          3,
+          1024,
+          1024
+        ],
+        "fuente": "ficha de moonbox: entrada 1024×1024, RGB/255 + media/desvío ImageNet, salida ya con sigmoide; el nombre del tensor NO figura (el ejemplo lee la primera salida)",
+        "estado": "declarado por la ficha; nombres y tipo (fp32/fp16) NO verificados"
+      },
+      "procedenciaDetalle": {
+        "original": "Pesos BiRefNet_lite de ZhengPeng7 (revisión base aa62cd87ea, según la ficha de moonbox).",
+        "exportador": "moonbox-dev/BiRefNet_lite-ONNX, a partir del ONNX fp32 oficial «BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx» del release v1 de BiRefNet (Swin-T, checkpoint «general»).",
+        "cuantizacion": "int8, hecha por moonbox-dev. Método no leído.",
+        "modificaciones": "Respecto del original: export ONNX oficial → cuantización int8 por terceros. Resultados numéricos distintos a los del .pth.",
+        "revisionEstado": "Fijada por commit en la URL (dc282533…). La ficha de moonbox no muestra el commit propio del repositorio: la revisión proviene de mi registro previo y NO la pude re-verificar."
+      },
+      "referenciaHash": "Hash transcrito de una ficha pública: sólo sirve como REFERENCIA. No se considera verificado hasta que el laboratorio lo calcule sobre el archivo descargado y coincida."
+    },
+    {
+      "id": "birefnet_lite_fp16_onnxcommunity",
+      "nombre": "BiRefNet-lite · fp16 (onnx-community)",
+      "rol": "alta calidad (otra exportación)",
+      "archivo": "onnx/model_fp16.onnx",
+      "url": "https://huggingface.co/onnx-community/BiRefNet_lite/resolve/f82954f197e4671c1934c01d7dd85b9687c011b9/onnx/model_fp16.onnx",
+      "revision": "f82954f197e4671c1934c01d7dd85b9687c011b9",
+      "bytes": null,
+      "mbAprox": 115,
+      "sha256": "d39b897ceb16ae654c1731f3dba0cf9b368d9cae74b5a57459b455cc8bfec402",
+      "licencia": "MIT",
+      "procedencia": "ZhengPeng7/BiRefNet_lite exportado por onnx-community (Xenova). Reportes de terceros indican fallos (std::bad_alloc, nodos CPU) con esta exportación en ORT Web.",
+      "entrada": {
+        "size": 1024,
+        "norm": {
+          "tipo": "imagenet"
+        }
+      },
+      "salida": {
+        "post": "sigmoid"
+      },
+      "io": "auto",
+      "habilitado": true,
+      "licenciaDeclarada": "MIT",
+      "licenciaEstado": "PENDIENTE de verificación independiente",
+      "estadoFuncional": "SIN inferencia real: no se considera funcional hasta ejecutarse en un dispositivo",
+      "integridad": {
+        "sha256Fuente": "página del repositorio",
+        "estado": "SHA-256 transcrito de la página del repositorio (leída por una herramienta que resume texto). NO verificado contra el archivo descargado: el entorno del autor no puede acceder a Hugging Face. El laboratorio lo verifica en el dispositivo."
+      },
+      "licenciaNotas": [
+        "Pesos y código de BiRefNet: MIT según la ficha del modelo y el repositorio. La licencia MIT cubre el modelo, no los datos de entrenamiento.",
+        "Datos de entrenamiento declarados: DIS5K, DUTS, HRSOD, UHRSD (y otros para 'general use'). DIS5K requiere términos adicionales para uso comercial (ver IS-Net). No verifiqué los términos de DUTS, HRSOD, UHRSD ni de los demás.",
+        "Por lo tanto NO se afirma que los datos de entrenamiento permitan uso comercial.",
+        "Exportación ONNX: la ficha de onnx-community declara 'license: mit' y base ZhengPeng7/BiRefNet_lite. No revisé un archivo de licencia del repositorio."
+      ],
+      "contrato": {
+        "inputName": "input_image",
+        "outputName": "output_image",
+        "inputDims": null,
+        "fuente": "código de uso de la ficha de onnx-community (model({input_image}) → output_image; la salida requiere sigmoide). Resize/media/desvío no figuran: los toma el procesador (AutoProcessor); se ASUME 1024 e ImageNet",
+        "estado": "nombres declarados por la ficha; dimensiones, normalización y tipo fp16 NO verificados"
+      },
+      "procedenciaDetalle": {
+        "original": "Pesos BiRefNet_lite de ZhengPeng7 (modelo base declarado en la ficha).",
+        "exportador": "onnx-community/BiRefNet_lite.",
+        "cuantizacion": "fp16 (la ficha la describe como «versión ONNX cuantizada»; método no documentado en lo que leí).",
+        "modificaciones": "Respecto del original: conversión a ONNX y reducción a fp16 por terceros. Resultados numéricos distintos a los del .pth.",
+        "revisionEstado": "Fijada por commit en la URL (f82954f1…). No re-verificada contra el historial del repositorio."
+      },
+      "referenciaHash": "Hash transcrito de una ficha pública: sólo sirve como REFERENCIA. No se considera verificado hasta que el laboratorio lo calcule sobre el archivo descargado y coincida."
+    },
+    {
+      "id": "isnet_fp32_referencia",
+      "nombre": "IS-Net general-use · fp32 (referencia, 176 MB)",
+      "rol": "referencia (excede 115 MB)",
+      "archivo": "isnet-general-use.onnx",
+      "url": "https://huggingface.co/SacredNoir/isnet-general-use-onnx/resolve/main/isnet-general-use.onnx",
+      "revision": null,
+      "bytes": 176213804,
+      "sha256": "4c56bbc21588459dda11efba5a4a8ee163969da109ae170fb1988c1c2ea4a90a",
+      "licencia": "Apache-2.0",
+      "procedencia": "Misma fuente que isnet_q8, pesos sin cuantizar. Desactivado: supera el tope de 115 MB aprobado. Sólo para comparar si el usuario lo autoriza.",
+      "entrada": {
+        "size": 1024,
+        "norm": {
+          "tipo": "sub_div",
+          "sub": 128,
+          "div": 256
+        }
+      },
+      "salida": {
+        "post": "minmax"
+      },
+      "io": "fp32",
+      "habilitado": false,
+      "licenciaDeclarada": "Apache-2.0",
+      "licenciaEstado": "PENDIENTE de verificación independiente",
+      "estadoFuncional": "SIN inferencia real: no se considera funcional hasta ejecutarse en un dispositivo",
+      "integridad": {
+        "sha256Fuente": "página del repositorio",
+        "estado": "SHA-256 transcrito de la página del repositorio (leída por una herramienta que resume texto). NO verificado contra el archivo descargado: el entorno del autor no puede acceder a Hugging Face. El laboratorio lo verifica en el dispositivo."
+      },
+      "licenciaNotas": [
+        "Código de DIS: Apache-2.0 (README de xuebinqin/DIS). Los pesos aparecen como Apache-2.0 sólo en catálogos y espejos de terceros; NO leí un archivo de licencia de los autores que cubra los pesos.",
+        "Datos: el conjunto DIS5K tiene términos de uso propios. Según una copia del README original, no se restringe el uso comercial en la versión actual, 'pero los usuarios comerciales deben firmar otros términos de uso contactando por correo'. Los datos con que se entrenó isnet-general-use NO están documentados en lo que pude leer.",
+        "Por lo tanto NO se afirma que los datos de entrenamiento permitan uso comercial.",
+        "Exportación ONNX: el espejo (SacredNoir) declara Apache-2.0 para el export y el archivo cuantizado, y dice que el export proviene de x-Liola-x/isnet-general-use-onnx. NO pude abrir ese repositorio ni su licencia: sin verificar. Otros export de rembg figuran como MIT en terceros."
+      ],
+      "contrato": {
+        "inputName": "input",
+        "outputName": "output",
+        "inputDims": [
+          1,
+          3,
+          1024,
+          1024
+        ],
+        "fuente": "página del espejo SacredNoir (nombres, forma, normalización (p−128)/256, salida 0..1 fp32)",
+        "estado": "declarado por la página; NO verificado contra el archivo ONNX"
+      },
+      "procedenciaDetalle": {
+        "original": "Pesos isnet-general-use.pth de xuebinqin/DIS.",
+        "exportador": "Mismo origen que isnet_q8 (x-Liola-x → SacredNoir).",
+        "cuantizacion": "Ninguna (fp32). El espejo lo declara «verbatim».",
+        "modificaciones": "Sólo conversión a ONNX por terceros.",
+        "revisionEstado": "NO fijada («main»). Desactivado además por tamaño."
+      },
+      "referenciaHash": "Hash transcrito de una ficha pública: sólo sirve como REFERENCIA. No se considera verificado hasta que el laboratorio lo calcule sobre el archivo descargado y coincida."
+    }
+  ],
+  "leyendaEstados": {
+    "VERIFICADO": "observado o ejecutado por el autor en esta sesión",
+    "SIMULADO": "probado con runtime/modelos/fotos de prueba, no con los reales",
+    "PENDIENTE": "no comprobado; se resuelve en tus dispositivos o con acceso a la red de Hugging Face"
+  }
+}
