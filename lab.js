@@ -6,6 +6,10 @@ var CATS=[
   {id:"pers",n:"Personas y cabello"},{id:"anim",n:"Animales y pelaje"},{id:"prod",n:"Productos y objetos"},
   {id:"plan",n:"Plantas y comida"},{id:"mult",n:"Varios sujetos"},{id:"fond",n:"Fondos complejos, parecidos o de bajo contraste"}];
 var MANIFEST=null,DB=null,ENV=null,EVENTS=[],ABORT=false,CUR_WORKER=null,DLCTRL={};
+var TIEMPOS={init:60000,load:600000,run:600000,probe:60000,dispose:30000};/* límites (ms) por tipo de mensaje al worker */
+var MEMRE=/memory|alloc|OOM|out of|bad_alloc/i;
+var PROTO=1;/* versión del protocolo página<->worker: debe coincidir con PROTO de worker.js */
+document.addEventListener("securitypolicyviolation",function(e){log("csp",{directiva:e.violatedDirective,bloqueado:e.blockedURI,archivo:e.sourceFile,linea:e.lineNumber});});
 var $=function(s,r){return (r||document).querySelector(s);};
 function h(tag,attrs){var e=document.createElement(tag);if(attrs)for(var k in attrs){if(k==="class")e.className=attrs[k];else if(k==="html")e.innerHTML=attrs[k];else if(k.slice(0,2)==="on")e[k]=attrs[k];else e.setAttribute(k,attrs[k]);}
   (function add(list){for(var i=0;i<list.length;i++){var c=list[i];if(c==null)continue;if(Array.isArray(c)){add(c);continue;}e.appendChild(typeof c==="string"||typeof c==="number"?document.createTextNode(c):c);}})([].slice.call(arguments,2));return e;}
@@ -176,14 +180,29 @@ async function prepararRuntime(ep){
     out.verificados.push({nombre:f.nombre,sha256:hx,bytes:buf.byteLength});}
   ORTCACHE[key]=out;return out;}
 function crearWorker(){return new Worker("worker.js");}
-function llamar(w,msg,transfer){return new Promise(function(ok,ko){var f=function(ev){if(ev.data.t!==msg.t)return;w.removeEventListener("message",f);ev.data.ok?ok(ev.data):ko(Object.assign(new Error(ev.data.error&&ev.data.error.message||"error"),{info:ev.data.error}));};w.addEventListener("message",f);w.postMessage(msg,transfer||[]);});}
+/* Termina el worker y RECHAZA toda llamada pendiente (terminate() por sí solo no avisa a nadie). */
+function matarWorker(w,razon){if(!w)return;var p=(w._pend||[]).slice();w._muerto=true;w._pend=[];try{w.terminate();}catch(e){}p.forEach(function(r){r(razon||"detenido");});}
+function llamar(w,msg,transfer){return new Promise(function(ok,ko){
+  if(w._muerto){ko(Object.assign(new Error("El worker ya no está disponible"),{info:{name:"WorkerMuerto",message:"worker terminado",muerto:true}}));return;}
+  var lim=TIEMPOS[msg.t]||120000,tm=null;w._pend=w._pend||[];msg.proto=PROTO;
+  var fin=function(){clearTimeout(tm);w.removeEventListener("message",f);w.removeEventListener("error",fe);w.removeEventListener("messageerror",fm);var i=w._pend.indexOf(rej);if(i>=0)w._pend.splice(i,1);};
+  var rej=function(razon){fin();var det=w._detalle||razon,txt=razon==="detenido"?"Detenido por el usuario":razon==="timeout"?"Tiempo agotado esperando «"+msg.t+"» ("+(+(lim/1000).toFixed(1))+" s)":"Falla del worker: "+det;
+    ko(Object.assign(new Error(txt),{info:{name:"Worker_"+razon,message:txt,detenido:razon==="detenido",timeout:razon==="timeout",workerError:razon==="error"}}));};
+  var f=function(ev){var d=ev.data;if(!d||d.t!==msg.t)return;fin();
+    if(d.proto!==PROTO){var rec=d.proto==null?"anterior, sin protocolo":d.proto;matarWorker(w);ko(Object.assign(new Error("Versión de protocolo incompatible entre lab.js ("+PROTO+") y worker.js ("+rec+"). Recargá la página dos veces o borrá los datos del sitio: probablemente el service worker sirvió archivos de versiones distintas."),{info:{name:"ProtocoloIncompatible",protocolo:true,esperado:PROTO,recibido:d.proto==null?null:d.proto}}));return;}
+    if(d.ok)ok(d);else ko(Object.assign(new Error(d.error&&d.error.message||"error"),{info:d.error}));};
+  var fe=function(ev){w._detalle=(ev&&ev.message)||"el worker no pudo cargarse o falló";matarWorker(w,"error");};
+  var fm=function(){w._detalle="mensaje del worker ilegible";matarWorker(w,"error");};
+  w._pend.push(rej);w.addEventListener("message",f);w.addEventListener("error",fe);w.addEventListener("messageerror",fm);
+  tm=setTimeout(function(){matarWorker(w,"timeout");},lim);
+  try{w.postMessage(msg,transfer||[]);}catch(e){fin();ko(e);}});}
 async function comprobarRuntime(ep){
   var out=$("#rtOut");out.textContent="Probando runtime "+ortVer()+" · "+ep+"…";var w=crearWorker(),r={ep:ep,ort:ortVer(),t:Date.now()};
   try{var thr=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||1):1;
     var rt=await prepararRuntime(ep);r.archivosVerificados=rt.verificados;
     var a=await llamar(w,{t:"init",js:rt.js,mjs:rt.mjs,wasm:rt.wasm,ep:ep,threads:thr});r.init=a;var b=await llamar(w,{t:"probe",ep:ep});r.probe=b;r.ok=b.out&&b.out.join()==="0,2,0,4";}
   catch(e){r.ok=false;r.error=e.message;r.info=e.info;}
-  w.terminate();log("runtime",r);out.textContent=(r.ok?"OK · ":"FALLÓ · ")+JSON.stringify(r,null,1);return r;}
+  matarWorker(w);log("runtime",r);out.textContent=(r.ok?"OK · ":"FALLÓ · ")+JSON.stringify(r,null,1);return r;}
 
 function tensorEntrada(prep,M){
   var S=M.entrada.size,c=document.createElement("canvas");c.width=c.height=S;var g=c.getContext("2d",{willReadFrequently:true});g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
@@ -246,8 +265,9 @@ async function correrMotor(eng,photos,estado){
       estado("Cargando runtime "+ortVer()+" ("+eng.ep+")…");
       var rt=await prepararRuntime(eng.ep);
       var ini=await llamar(w,{t:"init",js:rt.js,mjs:rt.mjs,wasm:rt.wasm,ep:eng.ep,threads:thr});
+      if(M.bytes&&meta.bytesGuardados&&M.bytes!==meta.bytesGuardados)log("aviso_tamano",{id:M.id,manifiesto:M.bytes,verificado:meta.bytesGuardados});
       estado("Creando sesión de "+M.nombre+"… (puede tardar y usar mucha memoria)");
-      var h0=heapNow(),ld=await llamar(w,{t:"load",modelId:M.id,ep:eng.ep});
+      var h0=heapNow(),ld=await llamar(w,{t:"load",modelId:M.id,ep:eng.ep,bytes:meta.bytesGuardados});
       var ct=M.contrato||{},difs=[];
       if(ct.inputName&&ld.inputs[0]!==ct.inputName)difs.push("entrada esperada «"+ct.inputName+"», real «"+ld.inputs[0]+"»");
       if(ct.outputName&&ld.outputs[0]!==ct.outputName)difs.push("salida esperada «"+ct.outputName+"», real «"+ld.outputs[0]+"»");
@@ -255,8 +275,8 @@ async function correrMotor(eng,photos,estado){
       carga={contratoDiferencias:difs,contratoCoincide:difs.length===0,initMs:ini.ms,readMs:ld.readMs,createMs:ld.createMs,inputs:ld.inputs,outputs:ld.outputs,threads:ini.threads,isolated:ini.isolated,ortVersionReal:ini.ortVersion,heapAntes:h0,heapDespues:heapNow()};
       await dbPut("runs",Object.assign({id:idLoad,tipo:"carga",slot:"-",engine:eng.engine,ep:eng.ep,ortVersion:ortVer(),status:"ok",modelSha:meta.shaCalculado,shaVerificado:meta.shaOk===true,startedAt:Date.now()},carga));
     }catch(e){
-      await dbPut("runs",{id:idLoad,tipo:"carga",slot:"-",engine:eng.engine,ep:eng.ep,ortVersion:ortVer(),status:"error",error:e.message,info:e.info||null,startedAt:Date.now(),experimental:iosGpu||eng.exp||false});
-      log("carga_error",{motor:eng.key,error:e.message,info:e.info});estado("ERROR cargando "+eng.nombre+": "+e.message);try{w.terminate();}catch(x){}CUR_WORKER=null;return;}
+      await dbPut("runs",{id:idLoad,tipo:"carga",slot:"-",engine:eng.engine,ep:eng.ep,ortVersion:ortVer(),status:(e.info&&e.info.detenido)?"detenida":"error",error:e.message,info:e.info||null,probableMemoria:!!(e.info&&e.info.memoria)||MEMRE.test(e.message||""),startedAt:Date.now(),experimental:iosGpu||eng.exp||false});
+      log("carga_error",{motor:eng.key,error:e.message,info:e.info});estado((e.info&&e.info.detenido?"Detenido durante la carga de ":"ERROR cargando ")+eng.nombre+": "+e.message+((e.info&&e.info.memoria)||MEMRE.test(e.message||"")?" · probable falta de memoria":""));matarWorker(w);CUR_WORKER=null;return;}
   }
   for(var i=0;i<photos.length;i++){
     if(ABORT)break;var slot=photos[i],id=runId(slot,eng);
@@ -285,12 +305,13 @@ async function correrMotor(eng,photos,estado){
       run.msTotal=performance.now()-T0;run.heapDespues=heapNow();run.heapPico=heapPico;run.status="ok";run.endedAt=Date.now();
       run.rawBlob=new Blob([raw]);run.refBlob=new Blob([ref]);run.mw=prep.w;run.mh=prep.h;
       RUNCACHE[id]={raw:raw,ref:ref};
-    }catch(e){run.status="error";run.error=e.message;run.info=e.info||null;log("corrida_error",{id:id,error:e.message});
-      if(/memory|alloc|OOM|out of/i.test(e.message))run.probableMemoria=true;}
+    }catch(e){var det=!!(e.info&&e.info.detenido);run.status=det?"detenida":"error";run.error=e.message;run.info=e.info||null;log(det?"corrida_detenida":"corrida_error",{id:id,error:e.message});
+      if((e.info&&e.info.memoria)||MEMRE.test(e.message||"")){run.probableMemoria=true;estado("Probable falta de memoria en "+eng.nombre+" · "+slot);}}
     clearInterval(timer);
     await dbPut("runs",run);renderResultados();
+    if(w&&w._muerto)break;/* worker detenido, caído o sin respuesta: no seguir con las demás fotos de este motor */
   }
-  if(w){try{w.terminate();}catch(x){}CUR_WORKER=null;}}
+  if(w){matarWorker(w);CUR_WORKER=null;}}
 async function ejecutar(){
   var sel=[].slice.call(document.querySelectorAll(".engchk:checked")).map(function(c){return c.value;}),all=motores().filter(function(m){return sel.indexOf(m.key)>=0;});
   var fotos=(await dbAll("fotos")).map(function(f){return f.slot;}).sort();
@@ -299,7 +320,7 @@ async function ejecutar(){
   var tot0=performance.now();log("ejecucion",{motores:sel,fotos:fotos.length,ort:ortVer(),entorno:{enLinea:navigator.onLine}});
   for(var i=0;i<all.length&&!ABORT;i++){await correrMotor(all[i],fotos,function(t){st.textContent=t;});}
   st.textContent=(ABORT?"Detenido. ":"Listo. ")+"Tiempo total "+fmtMs(performance.now()-tot0);$("#btnRun").disabled=false;$("#btnStop").disabled=true;log("ejecucion",{fin:true,abortado:ABORT});renderResultados();}
-function detener(){ABORT=true;if(CUR_WORKER){try{CUR_WORKER.terminate();}catch(e){}CUR_WORKER=null;log("detenido",{por:"usuario"});}$("#runState").textContent="Deteniendo…";}
+function detener(){ABORT=true;if(CUR_WORKER){matarWorker(CUR_WORKER,"detenido");CUR_WORKER=null;log("detenido",{por:"usuario"});}$("#runState").textContent="Deteniendo…";}
 
 /* ---------- visor ---------- */
 var VIEW={slot:null,fondo:"cuadros",modo:"recorte",ref:false,zoom:1};
@@ -373,7 +394,7 @@ async function renderModelos(){
     if(M.habilitado||Q.get("todos")){
       var bd=h("button",{type:"button"},meta.state==="pausada"||meta.state==="error"?"Reanudar":"Descargar");bd.onclick=function(id){return function(){descargar(id);};}(M.id);bd.disabled=!!bloqueoModelo(M)||meta.state==="descargando"||meta.state==="verificado"||meta.state==="sin_referencia";row.appendChild(bd);
       var bc=h("button",{type:"button",class:"sec"},"Cancelar");bc.onclick=function(id){return function(){if(DLCTRL[id])DLCTRL[id].abort();};}(M.id);bc.disabled=meta.state!=="descargando";row.appendChild(bc);
-      var bv=h("button",{type:"button",class:"sec"},"Verificar de nuevo");bv.onclick=function(id){return async function(){var mm=await metaDe(id),Mm=modelo(id);mm.state="verificando";await setMeta(mm);var v=await verificarSha(id,function(n){renderProg(id,n,mm.total,"Verificando SHA-256…");});mm.shaCalculado=v.sha;mm.shaOk=Mm.sha256?v.sha===Mm.sha256:null;mm.state=Mm.sha256?(mm.shaOk?"verificado":"hash_incorrecto"):"sin_referencia";await setMeta(mm);log("verificacion",{id:id,sha:v.sha,ok:mm.shaOk});};}(M.id);bv.disabled=!(meta.state==="verificado"||meta.state==="sin_referencia"||meta.state==="hash_incorrecto");row.appendChild(bv);
+      var bv=h("button",{type:"button",class:"sec"},"Verificar de nuevo");bv.onclick=function(id){return async function(){var mm=await metaDe(id),Mm=modelo(id);mm.state="verificando";await setMeta(mm);var v=await verificarSha(id,function(n){renderProg(id,n,mm.total,"Verificando SHA-256…");});mm.shaCalculado=v.sha;mm.bytesGuardados=v.bytes;mm.shaOk=Mm.sha256?v.sha===Mm.sha256:null;mm.state=Mm.sha256?(mm.shaOk?"verificado":"hash_incorrecto"):"sin_referencia";await setMeta(mm);log("verificacion",{id:id,sha:v.sha,ok:mm.shaOk});};}(M.id);bv.disabled=!(meta.state==="verificado"||meta.state==="sin_referencia"||meta.state==="hash_incorrecto");row.appendChild(bv);
       var bb=h("button",{type:"button",class:"sec"},"Borrar");bb.onclick=function(id){return function(){borrarModelo(id);};}(M.id);row.appendChild(bb);
       var be=h("button",{type:"button",class:"sec"},"Simular expulsión");be.title="Borra sólo la copia para probar la detección";be.onclick=function(id){return function(){simularExpulsion(id);};}(M.id);be.disabled=!(meta.state==="verificado"||meta.state==="sin_referencia");row.appendChild(be);
     }else row.appendChild(h("small",null,"Desactivado: supera el tope de 115 MB aprobado."));

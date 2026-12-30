@@ -1,6 +1,6 @@
 /* Service worker PROPIO del laboratorio (alcance: esta carpeta). Sólo guarda la página y los archivos locales (incluido el runtime de ONNX) para probar el modo sin conexión.
    No guarda modelos (están en IndexedDB) ni fotos. No tiene relación con el sw.js del sitio. */
-var V="r10b0-v4",SHELL=["./","index.html","lab.js","worker.js","clasico.js","sha256.js","modelos.json"];
+var V="r10b0-v6",SHELL=["./","index.html","lab.js","worker.js","clasico.js","sha256.js","modelos.json"];
 self.addEventListener("install",function(e){e.waitUntil(caches.open(V).then(function(c){return c.addAll(SHELL);}).then(function(){return self.skipWaiting();}));});
 self.addEventListener("activate",function(e){e.waitUntil(caches.keys().then(function(k){return Promise.all(k.filter(function(n){return n.indexOf("r10b0-")===0&&n!==V;}).map(function(n){return caches.delete(n);}));}).then(function(){return self.clients.claim();}));});
 self.addEventListener("fetch",function(e){
